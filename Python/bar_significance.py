@@ -62,6 +62,171 @@ def p_to_star(p: float) -> str:
         return "ns"
 
 
+# =========================
+# bracket drawing (display-point layout)
+# =========================
+# Screen-unit geometry, identical on linear and log axes: the first
+# bracket sits LEG_PT above the cluster's tallest bar top; each further
+# stacked bracket adds BRACKET_STEP_PT; the star label sits TEXT_PT
+# above its bracket line; FONT_ASCENT_PT approximates the label font's
+# ascent for headroom reservation.
+LEG_PT = 10.0
+TEXT_PT = 4.0
+FONT_ASCENT_PT = 8.0
+BRACKET_STEP_PT = 14.0
+
+
+def y_to_px(ax, y_data: float) -> float:
+    """
+    Map a data y value on ``ax`` to display coordinates (pixels).
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes whose transform is used.
+    y_data : float
+        Data-coordinate y value.
+
+    Returns
+    -------
+    float
+        Display-coordinate y (pixels).
+    """
+    return float(ax.transData.transform((0.0, y_data))[1])
+
+
+def px_to_y(ax, y_disp: float) -> float:
+    """
+    Map a display-coordinate y (pixels) to a data value on ``ax``.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes whose transform is used.
+    y_disp : float
+        Display-coordinate y (pixels).
+
+    Returns
+    -------
+    float
+        Data-coordinate y value.
+    """
+    return float(ax.transData.inverted().transform((0.0, y_disp))[1])
+
+
+def fit_bracket_headroom(ax, bases, n_brackets: int) -> None:
+    """
+    Raise the y upper limit so the tallest bracket stack fits.
+
+    Finalize the axes layout (ticks, legend, tight_layout, canvas.draw)
+    BEFORE calling this: display transforms must be stable afterwards.
+    The new top is bisected so that the tallest base lands exactly the
+    stack height below the axes-top pixel. Only ``ylim[1]`` moves, so
+    this works identically on linear and log axes.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes already containing the bars and error bars.
+    bases : array-like of float
+        Per-cluster y of the tallest bar top including its error bar.
+    n_brackets : int
+        Maximum number of stacked brackets in any cluster.
+
+    Returns
+    -------
+    None
+    """
+    if not n_brackets:
+        return
+    fig = ax.get_figure()
+    px_per_pt = fig.dpi / 72.0
+    stack_px = (LEG_PT + (n_brackets - 1) * BRACKET_STEP_PT + TEXT_PT + FONT_ASCENT_PT + 2.0) * px_per_pt
+    positives = [float(b) for b in bases if b > 0]
+    if not positives:
+        return
+    base = max(positives)
+    axes_top_px = y_to_px(ax, ax.get_ylim()[1])  # top of the axes box
+    target_px = axes_top_px - stack_px
+    if y_to_px(ax, base) <= target_px:
+        return  # already fits
+    bottom = ax.get_ylim()[0]
+    is_log = ax.get_yscale() == "log"
+    lo = ax.get_ylim()[1]
+    hi = lo * 10.0 if is_log else lo + (lo - bottom)
+    while y_to_px(ax, base) > target_px:  # expand until it fits
+        lo = hi
+        hi = hi * 10.0 if is_log else hi + (hi - bottom)
+        ax.set_ylim(bottom=bottom, top=hi)
+        if hi > 1e12 * lo:
+            break
+    for _ in range(60):  # bisect the top value
+        mid = np.sqrt(lo * hi) if is_log else (lo + hi) / 2.0
+        ax.set_ylim(bottom=bottom, top=mid)
+        if y_to_px(ax, base) > target_px:
+            lo = mid
+        else:
+            hi = mid
+    ax.set_ylim(bottom=bottom, top=hi)
+
+
+def draw_significance_bracket(
+    ax,
+    x1: float,
+    x2: float,
+    y_base: float,
+    label: str,
+    level: int = 0,
+    lw: float = 0.7,
+    fontsize: float = 8.0,
+    color: str = "#333333",
+) -> float:
+    """
+    Draw one 宝盖头 significance bracket above a bar cluster.
+
+    The bracket is placed ``LEG_PT + level * BRACKET_STEP_PT`` display
+    points above ``y_base`` (screen units, so spacing is identical on
+    linear and log axes). The horizontal line spans ``x1`` to ``x2``
+    (bar centers) with small outward diagonal ticks at both ends, drawn
+    as a single polyline to avoid line-cap overlap at junctions.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Target axes (layout already finalized, see fit_bracket_headroom).
+    x1, x2 : float
+        Data x of the left/right bar centers.
+    y_base : float
+        Data y of the cluster's tallest bar top including its error bar.
+    label : str
+        Star label (from p_to_star or custom text).
+    level : int, default=0
+        Stack level (0 = closest to the bars).
+    lw : float, default=0.7
+        Bracket line width.
+    fontsize : float, default=8.0
+        Star label font size.
+    color : str, default="#333333"
+        Bracket and label color.
+
+    Returns
+    -------
+    float
+        Display y (pixels) of the star label top, for further stacking.
+    """
+    fig = ax.get_figure()
+    px_per_pt = fig.dpi / 72.0
+    y_hat_disp = y_to_px(ax, y_base) + (LEG_PT + level * BRACKET_STEP_PT) * px_per_pt
+    y_hat = px_to_y(ax, y_hat_disp)
+    y_text = px_to_y(ax, y_hat_disp + TEXT_PT * px_per_pt)
+    y_tick = px_to_y(ax, y_hat_disp - 3.0 * px_per_pt)
+    ax.plot([x1, x1, x2, x2], [y_tick, y_hat, y_hat, y_tick],
+            lw=lw, color=color, clip_on=False)
+    ax.text((x1 + x2) / 2, y_text, label,
+            ha="center", va="bottom", fontsize=fontsize, color=color)
+    return y_hat_disp + (TEXT_PT + FONT_ASCENT_PT) * px_per_pt
+
+
 def compute_significance(
     pivot: pd.DataFrame,
     group_order: Tuple[str, str],
