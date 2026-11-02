@@ -28,12 +28,11 @@ Usage:
 from __future__ import annotations
 import sys
 import os
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from common.LogUtil import setup_logger
 from typing import List, Tuple, Optional, Dict, Any
 import numpy as np
 from scipy import stats
-logger = setup_logger(__name__)
+import logging
+logger = logging.getLogger(__name__)
 
 def check_normality(data: List[float], alpha: float = 0.05) -> Tuple[bool, float, str]:
     """
