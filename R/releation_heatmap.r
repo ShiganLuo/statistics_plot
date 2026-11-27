@@ -34,9 +34,9 @@ add_stars <- function(j, i, x, y, width, height, fill){
 if (is.na(p_value)) return()
 if (p_value < 0.001) {
     grid.text("***", x, y, vjust=0.7,gp = gpar(fontsize = 12))
-  } elseif (p_value < 0.01) {
+  } else if (p_value < 0.01) {
     grid.text("**", x, y, vjust=0.7,gp = gpar(fontsize = 12))
-  } elseif (p_value < 0.05) {
+  } else if (p_value < 0.05) {
     grid.text("*", x, y, vjust=0.7,gp = gpar(fontsize = 12))
   }
 }
