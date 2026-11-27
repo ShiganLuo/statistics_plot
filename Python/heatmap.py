@@ -24,7 +24,6 @@ def plot_heatmap(
     plt.close()
 
 def plot_heatmap_line():
-    ### 数据详情 WT-1,WT-2,OE-1,OE-2, score
     dfnew = pd.read_csv("/disk5/luosg/BETA20250928/output/heatmap/Spz1_heamtmap_final.txt",sep="\t")
     df_plot = dfnew[["WT-1","WT-2","OE-1","OE-2"]]
     df_zscore = df_plot.sub(df_plot.mean(axis=1), axis=0).div(df_plot.std(axis=1), axis=0)
@@ -33,8 +32,8 @@ def plot_heatmap_line():
         nrows=20, 
         ncols=5, 
         figure=fig,
-        wspace=0.05, # 水平间距（与原代码 wspace 匹配）
-        hspace=0.2   # 垂直间距，可以根据需要调整
+        wspace=0.05,
+        hspace=0.2
     )
     ax_heatmap = fig.add_subplot(gs[:18, :4])
     ax_curve = fig.add_subplot(gs[:18, 4], sharey=ax_heatmap)
@@ -47,12 +46,10 @@ def plot_heatmap_line():
     ax_heatmap.xaxis.tick_top() 
     ax_heatmap.xaxis.set_label_position('top')
 
-    # 定义注释的位置（Axes 坐标）
-    axes_y_line = 1.07 # 横线位置（略微在顶部边界 1.0 上方）
-    axes_y_text = 1.09  # 文本位置（在横线上方）
+    axes_y_line = 1.07
+    axes_y_text = 1.09
     line_color = 'black'
 
-    # 获取 X 轴坐标的映射（data 坐标） imshow: 中心点坐标默认 0,1,2……,边界默认加减0.5
     x_min_ctrl = -0.1
     x_max_ctrl = 1.1
     x_center_ctrl = 0.5
@@ -61,17 +58,14 @@ def plot_heatmap_line():
     x_max_spz1 = 3.1
     x_center_spz1 = 2.5
 
-    # a. "Ctrl" 分组
-    # 绘制横线：X 轴使用 Data 坐标，Y 轴使用 Axes 坐标
     ax_heatmap.plot(
         [x_min_ctrl, x_max_ctrl], 
         [axes_y_line, axes_y_line], 
         color=line_color, 
         linewidth=0.8,
-        transform=ax_heatmap.get_xaxis_transform(), # 关键：X轴使用Data，Y轴使用Axes
+        transform=ax_heatmap.get_xaxis_transform(),
         clip_on=False
     ) 
-    # 放置文本：X 轴使用 Data 坐标，Y 轴使用 Axes 坐标
     ax_heatmap.text(
         x_center_ctrl, 
         axes_y_text, 
@@ -80,10 +74,9 @@ def plot_heatmap_line():
         va='center', 
         fontsize=10, 
         weight='normal',
-        transform=ax_heatmap.get_xaxis_transform() # 关键：X轴使用Data，Y轴使用Axes
+        transform=ax_heatmap.get_xaxis_transform()
     ) 
 
-    # b. "Spz1" 分组
     ax_heatmap.plot(
         [x_min_spz1, x_max_spz1], 
         [axes_y_line, axes_y_line], 
@@ -115,7 +108,6 @@ def plot_heatmap_line():
     ax_curve.tick_params(axis='y', which='both', left=False, right=False, labelleft=False)
     ax_curve.xaxis.tick_top()
     ax_curve.xaxis.set_label_position('top')
-    # ax_curve.set_title("Moving average of BETA score", fontsize=10, pad=15) # 使用 pad 调整标题与刻度的距离
     ax_curve.text(
         0.5, 
         1.05, 
@@ -124,12 +116,12 @@ def plot_heatmap_line():
         fontsize=10, 
         ha='center', 
         va='bottom', 
-        transform=ax_curve.transAxes # 👈 使用曲线轴的 Axes 坐标
+        transform=ax_curve.transAxes
     )
 
     fig.colorbar(
         im, 
-        cax=cax, # 👈 使用 GridSpec 创建的专用 cax
+        cax=cax,
         label=None, 
         orientation='horizontal'
     )
@@ -160,9 +152,6 @@ def plot_heatmap_with_group_colors_auto_orient(
     if force_horizontal and force_vertical:
         raise ValueError("force_horizontal and force_vertical cannot both be True")
 
-    # =========================
-    # 数据准备（语义锚点）
-    # =========================
     data = heatmap_data.copy()
     data.rename(index=row_rename_map, inplace=True)
     data.rename(columns=column_rename_map, inplace=True)
@@ -172,7 +161,6 @@ def plot_heatmap_with_group_colors_auto_orient(
     original_rows = list(data.index)
     n_rows, n_cols = data.shape
 
-    # 行分组（始终基于原始行）
     group_blocks = {}
     for i, g in enumerate(original_rows):
         group_blocks.setdefault(g, []).append(i)
@@ -186,9 +174,6 @@ def plot_heatmap_with_group_colors_auto_orient(
         for i, g in enumerate(group_blocks)
     }
 
-    # =========================
-    # 布局方向
-    # =========================
     if force_horizontal:
         rotate = False
     elif force_vertical:
@@ -198,9 +183,6 @@ def plot_heatmap_with_group_colors_auto_orient(
 
     plot_data = data.T if rotate else data
 
-    # =========================
-    # Figure / GridSpec
-    # =========================
 
     if not rotate:
         cell = 0.35
@@ -237,9 +219,6 @@ def plot_heatmap_with_group_colors_auto_orient(
         ax_heat  = fig.add_subplot(gs[1, 0])
         ax_cbar  = fig.add_subplot(gs[1, 1])
 
-    # =========================
-    # Heatmap
-    # =========================
     sns.heatmap(
         plot_data,
         ax=ax_heat,
@@ -252,28 +231,21 @@ def plot_heatmap_with_group_colors_auto_orient(
     ax_heat.set_ylabel(None)
 
     if not rotate:
-        # x轴刻度保留
         ax_heat.set_xlabel(xlabel)
         ax_heat.set_yticks([])
 
     else:
-        # y轴刻度保留
         ax_heat.set_xlabel("")
         ax_heat.set_xticks([])
         ax_heat.tick_params(axis="y", labelsize=12,labelrotation=0)
 
-    # =========================
-    # 分组颜色条或注释（刻度注释层）
-    # =========================
     if not rotate:
-        # 长轴颜色条
         draw_group_color_bar(
             ax=ax_group_long,
             group_blocks=group_blocks,
             group_colors=group_colors,
             n_units=n_rows,
             orientation="y")
-        # 短轴注释
         draw_xaxis_text_legend(
             ax=ax_group_short,
             data=data,
@@ -281,7 +253,6 @@ def plot_heatmap_with_group_colors_auto_orient(
             max_chars_per_row=30
             )
     else:
-        # 长轴颜色条
         draw_group_color_bar(
             ax=ax_group_long,
             group_blocks=group_blocks,
@@ -289,7 +260,6 @@ def plot_heatmap_with_group_colors_auto_orient(
             n_units=n_rows,
             orientation="x")
 
-        # 短轴注释
         draw_xaxis_text_legend(
             ax=ax_group_short,
             data=data,
@@ -297,9 +267,6 @@ def plot_heatmap_with_group_colors_auto_orient(
             )
     
 
-    # =========================
-    # heamtp colorbar
-    # =========================
     plt.colorbar(
         ax_heat.collections[0],
         cax=ax_cbar,
@@ -348,9 +315,6 @@ def draw_group_color_bar(
 
     ax.axis("off")
 
-    # =========================
-    # x 轴方向（原始行为）
-    # =========================
     if orientation == "x":
         ax.set_xlim(0, n_units)
         ax.set_ylim(0, 1)
@@ -377,13 +341,10 @@ def draw_group_color_bar(
                     fontsize=fontsize,
                 )
 
-    # =========================
-    # y 轴方向（新支持）
-    # =========================
     else:
         ax.set_xlim(0, 1)
         ax.set_ylim(0, n_units)
-        ax.invert_yaxis()  # 与 heatmap 的 y 轴方向保持一致
+        ax.invert_yaxis()
 
         for g, idxs in group_blocks.items():
             start, end = min(idxs), max(idxs) + 1
@@ -434,22 +395,16 @@ def draw_xaxis_text_legend(
 
     ax.axis("off")
 
-    # 缩写列表（按 heatmap 当前列顺序）
     short_names = list(data.columns)
 
-    # 反向映射：缩写 -> 全名
     pathway_rename_map = {v: k for k, v in column_rename_map.items()}
 
-    # 构造 legend 文本
     legend_texts = [
         f"{abbr}: {pathway_rename_map[abbr]}"
         for abbr in short_names
         if abbr in pathway_rename_map
     ]
 
-    # =========================
-    # 自动分行（按字符数）
-    # =========================
     rows = []
     current_row = []
     current_len = 0
@@ -462,14 +417,11 @@ def draw_xaxis_text_legend(
             current_len = text_len
         else:
             current_row.append(text)
-            current_len += text_len + 2  # 预留间隔
+            current_len += text_len + 2
 
     if current_row:
         rows.append(current_row)
 
-    # =========================
-    # 绘制文字（左对齐）
-    # =========================
     n_rows = len(rows) - 1
 
     for row_idx, row in enumerate(rows):
@@ -488,7 +440,6 @@ def draw_xaxis_text_legend(
             )
             x_pos += len(text) + 2
 
-    # 坐标范围，保证完整显示
     ax.set_xlim(0, max_chars_per_row)
     ax.set_ylim(0, len(rows))
 
@@ -509,7 +460,6 @@ def plot_heatmap_with_colgroup(
 
     fig, ax = plt.subplots(figsize=(max(8, data.shape[1]*0.6), max(6, data.shape[0]*0.4)))
 
-    # 右侧颜色条
     cbar_ax = fig.add_axes([0.88, 0.25, 0.03, 0.7])
     sns.heatmap(
         data,
@@ -522,13 +472,11 @@ def plot_heatmap_with_colgroup(
         linecolor='gray'
     )
 
-    # 列分组颜色
     col_groups = pd.Series(col_group_map)
     unique_groups = col_groups.unique()
     palette = sns.color_palette("Set2", n_colors=len(unique_groups))
     group_colors = dict(zip(unique_groups, palette))
 
-    # x轴标签染色
     for xtick_label in ax.get_xticklabels():
         label = xtick_label.get_text()
         if label in col_groups:
@@ -536,16 +484,14 @@ def plot_heatmap_with_colgroup(
             xtick_label.set_rotation(45)
             xtick_label.set_horizontalalignment('right')
 
-    # 调整子图区域，留出下边距和右边距
     fig.subplots_adjust(bottom=0.2, right=0.78, top=0.95)
 
-    # 绘制分组图例，位于右侧颜色条下方，每个分组占一行
     legend_handles = [plt.Line2D([0], [0], color=color, lw=6) for color in group_colors.values()]
     fig.legend(
         handles=legend_handles,
         labels=list(group_colors.keys()),
         loc='center right',
-        bbox_to_anchor=(1.0, 0.15),  # 下方偏移
+        bbox_to_anchor=(1.0, 0.15),
         ncol=1,
         frameon=False,
         title=""
@@ -562,7 +508,6 @@ def plot_heatmap_with_group_colors1(
         show_group_labels: bool = True,
         cmap: str = "coolwarm",
 
-        # unified GridSpec weights
         y_colorbar_width: float = 1,
         heatmap_width: float = 50,
         right_cbar_width: float = 2,
@@ -570,15 +515,13 @@ def plot_heatmap_with_group_colors1(
         heatmap_height: float = 50,
         x_colorbar_height: float = 0.6,
 
-        # ---- NEW ----
-        min_group_fraction_for_label: float = 0.03   # 小组不显示文字
+        min_group_fraction_for_label: float = 0.03
 ):
     """
     Only show text for large groups.
     Small groups appear as legend on the far right.
     """
 
-    # ---- 1. rename ----
     heatmap_data = heatmap_data.copy()
     heatmap_data.rename(index=row_rename_map, inplace=True)
     heatmap_data.rename(columns=column_rename_map, inplace=True)
@@ -586,32 +529,26 @@ def plot_heatmap_with_group_colors1(
     col_order = [c for c in column_rename_map.values() if c in heatmap_data.columns]
     heatmap_data = heatmap_data.loc[:, col_order]
 
-    # ---- 2. group list ----
     row_groups = list(heatmap_data.index)
     n_rows = len(row_groups)
 
-    # ---- 3. 统计每个组行数 ----
     group_sizes = {}
     for g in row_groups:
         group_sizes[g] = group_sizes.get(g, 0) + 1
 
     total_n = float(n_rows)
 
-    # ---- 4. 按 group 大小降序排序 ----
     sorted_groups = sorted(group_sizes.keys(), key=lambda g: group_sizes[g], reverse=True)
 
-    # reorder rows
     ordered_index = []
     for g in sorted_groups:
         ordered_index.extend([idx for idx in heatmap_data.index if idx == g])
 
     heatmap_data = heatmap_data.loc[ordered_index, :]
 
-    # update row groups
     row_groups = list(heatmap_data.index)
     n_rows, n_cols = heatmap_data.shape
 
-    # ---- 5. define colors ----
     color_pool = [
         '#e6194b', '#3cb44b', '#ffe119', '#4363d8', '#f58231',
         '#911eb4', '#46f0f0', '#f032e6', '#bcf60c', '#fabebe',
@@ -622,12 +559,10 @@ def plot_heatmap_with_group_colors1(
     unique_row_groups = sorted_groups
     row_color_map = {g: color_pool[i % len(color_pool)] for i, g in enumerate(unique_row_groups)}
 
-    # col group colors
     uniq_col = list(dict.fromkeys(list(heatmap_data.columns)))
     palette = sns.color_palette("hls", len(uniq_col))
     col_color_map = {g: palette[i] for i, g in enumerate(uniq_col)}
 
-    # ---- 6. row group blocks ----
     blocks = []
     start = 0
     for i in range(1, n_rows):
@@ -636,11 +571,9 @@ def plot_heatmap_with_group_colors1(
             start = i
     blocks.append((row_groups[-1], start, n_rows))
 
-    # ---- 6.1 识别大组、小组 ----
     big_groups = [g for g in sorted_groups if group_sizes[g] / total_n >= min_group_fraction_for_label]
     small_groups = [g for g in sorted_groups if g not in big_groups]
 
-    # ---- 7. GridSpec ----
     fig = plt.figure(figsize=(8, 16))
     gs = gridspec.GridSpec(
         2, 3,
@@ -662,7 +595,6 @@ def plot_heatmap_with_group_colors1(
 
     vmin = np.percentile(heatmap_data.values, 5)
     vmax = np.percentile(heatmap_data.values, 95)
-    # ---- 8. heatmap ----
     im = ax_heat.imshow(
         heatmap_data.values, 
         aspect='auto', 
@@ -673,11 +605,9 @@ def plot_heatmap_with_group_colors1(
     ax_heat.set_xticks([])
     ax_heat.set_yticks([])
 
-    # ---- 9. colorbar ----
     cbar = fig.colorbar(im, cax=ax_cbar)
     cbar.ax.text(0.5, 1.02, "log2(cpm+1)", ha='center', va='bottom', transform=cbar.ax.transAxes)
 
-    # ---- 10. y-axis color strip ----
     ax_ybar.set_xlim(0, 1)
     ax_ybar.set_ylim(0, n_rows)
     ax_ybar.invert_yaxis()
@@ -687,10 +617,9 @@ def plot_heatmap_with_group_colors1(
             patches.Rectangle((0, s), 1, e - s, facecolor=row_color_map[g], edgecolor='none')
         )
 
-    # ---- 大 group：左侧显示文字 ----
     if show_group_labels:
         for g, s, e in blocks:
-            if g in big_groups:     # only large groups
+            if g in big_groups:
                 ax_ybar.text(
                     -0.1, (s + e) / 2, g,
                     ha="right", va="center", fontsize=8
@@ -698,7 +627,6 @@ def plot_heatmap_with_group_colors1(
 
     ax_ybar.axis("off")
 
-    # ---- 11. x-axis color strip ----
     col_groups = list(heatmap_data.columns)
     ax_xbar.set_xlim(0, n_cols)
     ax_xbar.set_ylim(0, 1)
@@ -716,7 +644,6 @@ def plot_heatmap_with_group_colors1(
 
     ax_xbar.axis("off")
 
-    # ---- 12. 小 group legend（最右边） ----
     if len(small_groups) > 0:
         handles = []
         labels = []
@@ -733,7 +660,6 @@ def plot_heatmap_with_group_colors1(
             title_fontsize=9
         )
 
-    # ---- SAVE ----
     plt.savefig(outplot, dpi=300, bbox_inches='tight')
     plt.close(fig)
 

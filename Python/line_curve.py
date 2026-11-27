@@ -132,7 +132,7 @@ def smooth_depth_sensitivity_curve(
             y_new = np.asarray(CubicSpline(x, y)(x_new), dtype=np.float64)
     elif method == "pchip":
         y_new = np.asarray(PchipInterpolator(x, y)(x_new), dtype=np.float64)
-    else:  # method == 'spline'
+    else:
         degree = min(3, len(x) - 1)
         y_new = cast(
             FloatArray,

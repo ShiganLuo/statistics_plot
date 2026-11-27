@@ -10,4 +10,3 @@ animals = from_contents(
 )
 animals
 plot(animals)
-# ax_dict = UpSet(animals, subset_size="count").plot()

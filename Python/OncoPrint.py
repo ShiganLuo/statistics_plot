@@ -55,7 +55,6 @@ def plot_oncoprint(
             "OTHER": "#95A5A6",
         }
 
-    # Collect all SV types present
     all_types = set()
     for val in matrix.values.flat:
         if pd.notna(val):
@@ -71,7 +70,6 @@ def plot_oncoprint(
 
     fig = plt.figure(figsize=figsize)
 
-    # Use fixed ratios: main grid gets most space, margins are small
     gs = fig.add_gridspec(
         2, 2,
         width_ratios=[4, 1],
@@ -83,16 +81,11 @@ def plot_oncoprint(
     ax_main = fig.add_subplot(gs[1, 0])
     ax_right = fig.add_subplot(gs[1, 1])
 
-    # ========== Main grid ==========
-    # Use imshow-friendly coordinate system:
-    #   row 0 = top gene, row n-1 = bottom gene
-    #   col 0 = left sample, col n-1 = right sample
-    # We place rectangles at integer (col, row) centers.
     default_color = "#ECF0F1"
     ax_main.set_facecolor("#FAFAFA")
 
-    for i in range(n_genes):          # row index (top=0)
-        for j in range(n_samples):    # col index
+    for i in range(n_genes):
+        for j in range(n_samples):
             ax_main.add_patch(plt.Rectangle(
                 (j - 0.5, i - 0.5), 1, 1,
                 facecolor=default_color, edgecolor="white", linewidth=0.5,
@@ -108,7 +101,6 @@ def plot_oncoprint(
             for k, sv_type in enumerate(types):
                 sv_type = sv_type.strip()
                 color = sv_colors.get(sv_type, sv_colors.get("OTHER", "#95A5A6"))
-                # Stack: k=0 at bottom, k=n-1 at top of the cell
                 y_lo = i - 0.5 + k / n_types
                 height = 1.0 / n_types
                 ax_main.add_patch(plt.Rectangle(
@@ -117,7 +109,7 @@ def plot_oncoprint(
                 ))
 
     ax_main.set_xlim(-0.5, n_samples - 0.5)
-    ax_main.set_ylim(n_genes - 0.5, -0.5)    # row 0 at top
+    ax_main.set_ylim(n_genes - 0.5, -0.5)
     ax_main.set_xticks(range(n_samples))
     ax_main.set_xticklabels(samples, rotation=45, ha="right", fontsize=8)
     ax_main.set_yticks(range(n_genes))
@@ -126,11 +118,10 @@ def plot_oncoprint(
     ax_main.set_ylabel("")
     ax_main.tick_params(axis="both", length=0)
 
-    # ========== Right margin: mutation frequency per gene ==========
     mut_counts = matrix.notna().sum(axis=1)
     mut_freq = mut_counts / n_samples * 100
 
-    ax_right.set_ylim(n_genes - 0.5, -0.5)    # same orientation as main
+    ax_right.set_ylim(n_genes - 0.5, -0.5)
     ax_right.barh(range(n_genes), mut_freq, color="#2C76FF", height=0.6)
     ax_right.set_xlim(0, 100)
     ax_right.set_xlabel("%", fontsize=8)
@@ -141,10 +132,9 @@ def plot_oncoprint(
     ax_right.spines["right"].set_visible(False)
     ax_right.invert_xaxis()
 
-    # ========== Top margin: mutation count per sample ==========
     sample_counts = matrix.notna().sum(axis=0)
 
-    ax_top.set_xlim(-0.5, n_samples - 0.5)    # same orientation as main
+    ax_top.set_xlim(-0.5, n_samples - 0.5)
     ax_top.bar(range(n_samples), sample_counts, color="#2C76FF", width=0.6)
     ax_top.set_xticks([])
     ax_top.tick_params(axis="x", length=0)
@@ -153,7 +143,6 @@ def plot_oncoprint(
     ax_top.spines["top"].set_visible(False)
     ax_top.spines["right"].set_visible(False)
 
-    # ========== Legend ==========
     legend_types = [t for t in sv_colors if t in all_types]
     if not legend_types:
         legend_types = list(all_types)

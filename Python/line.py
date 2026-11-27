@@ -168,11 +168,10 @@ def smooth_depth_sensitivity_curve(
             FloatArray,
             np.asarray(UnivariateSpline(x, y, s=spline_s, k=degree)(x_new), dtype=np.float64),
         )
-    else:  # method == 'asymptotic'
-        # log(1 - y) transform: maps asymptote y→1 to -∞, making interpolation smooth.
+    else:
         eps = 1e-10
         y_clamped = np.clip(y, eps, 1.0 - eps)
-        z = -np.log(1.0 - y_clamped)           # z ∈ [0, +∞), monotonically increasing with y
+        z = -np.log(1.0 - y_clamped)
         if len(x) < 4:
             z_new = np.interp(x_new, x, z)
         else:
@@ -294,7 +293,6 @@ def plot_depth_sensitivity_curve(
     )
     ax.scatter([threshold_x], [Sensitivity_threshold], color="red", s=26, zorder=4, edgecolors="red", linewidths=0.3)
 
-    # Leader line: always show threshold depth below x-axis
     ax.annotate(
         f"{threshold_x:.0f}x",
         xy=(threshold_x, y_bottom),
@@ -306,7 +304,6 @@ def plot_depth_sensitivity_curve(
         bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="red", lw=0.5, alpha=0.9),
     )
 
-    # Method annotation
     if method != "none":
         ax.text(0.98, 0.02, f"fit: {method}", transform=ax.transAxes,
                 ha="right", va="bottom", fontsize=8, color="gray",
@@ -528,7 +525,6 @@ def plot_multiple_depth_sensitivity_curves(
         label="_nolegend_",
     )
 
-    # X-axis ticks: base positions only, threshold values shown via leader lines
     if x_log_scale:
         ax.xaxis.set_major_locator(mticker.LogLocator(base=10.0))
         ax.xaxis.set_minor_locator(mticker.NullLocator())
@@ -541,7 +537,6 @@ def plot_multiple_depth_sensitivity_curves(
         ax.set_xticks(base_x_positions)
         ax.set_xticklabels([f"{label:.0f}x" for label in base_x_labels], rotation=x_tick_rotation, ha="right")
 
-    # Leader lines: always show threshold depth below x-axis
     for idx, x_threshold in enumerate(warped_threshold_x):
         ax.annotate(
             f"{threshold_x_values[idx]:.0f}x",
@@ -556,14 +551,12 @@ def plot_multiple_depth_sensitivity_curves(
                       ec=threshold_colors[idx], lw=0.5, alpha=0.9),
         )
 
-    # Method annotation
     if method != "none":
         ax.text(0.98, 0.02, f"fit: {method}", transform=ax.transAxes,
                 ha="right", va="bottom", fontsize=8, color="gray",
                 style="italic", alpha=0.7)
 
     yticks = np.asarray(ax.get_yticks(), dtype=float)
-    # Remove existing ticks too close to threshold or 1.0 to avoid label overlap
     yticks = yticks[(np.abs(yticks - sensitivity_threshold) > 0.015) & (np.abs(yticks - 1.0) > 0.015)]
     yticks = np.unique(np.append(yticks, [sensitivity_threshold, 1.0]))
     ytick_candidates = np.sort(yticks[(yticks >= y_bottom) & (yticks <= 1.05)])
@@ -840,16 +833,13 @@ def plot_gsea_from_csv(
     绘制 GSEA 显著通路累积 ES 曲线（多彩、平滑、底部图例），图例列数根据通路数量和图宽自动调整。
     """
 
-    # ===== 读取 CSV =====
     df = pd.read_csv(csv_path)
 
-    # 定位 FDR 列
     fdr_col_candidates = [c for c in df.columns if "fdr" in c.lower()]
     if not fdr_col_candidates:
         raise ValueError("CSV 中未找到 FDR 列(例如 'FDR q-val')")
     fdr_col = fdr_col_candidates[0]
 
-    # 只保留显著通路
     df_sig = df[df[fdr_col] < fdr_cutoff].copy()
     if df_sig.empty:
         print(f"没有显著通路 (FDR < {fdr_cutoff})，不绘图。")
@@ -859,20 +849,17 @@ def plot_gsea_from_csv(
     if top_n is not None:
         df_sig = df_sig.head(top_n)
 
-    # ===== 绘图设置 =====
     plt.figure(figsize=fig_size)
     ax = plt.gca()
     N = len(ranked_genes)
     ax.axhline(0, color="black", linewidth=1, linestyle="--", alpha=0.6)
 
-    # ===== 颜色循环 =====
     if color_map is None:
         color_map = {}
         colors_cycle = cycle(plt.get_cmap("tab20").colors)
     else:
         colors_cycle = None
 
-    # ===== 绘制每条通路 =====
     for _, row in df_sig.iterrows():
         term = str(row[label_col])
         nes = row["NES"]
@@ -885,14 +872,12 @@ def plot_gsea_from_csv(
         no = N - nh
         running_es = np.cumsum(hits / nh - (1 - hits) / no)
 
-        # 平滑
         win = min(len(running_es) - (1 - len(running_es) % 2), 101)
         if win >= 11:
             smooth_es = savgol_filter(running_es, window_length=win, polyorder=3)
         else:
             smooth_es = running_es
 
-        # 获取颜色
         if term not in color_map:
             color = next(colors_cycle)
             color_map[term] = color
@@ -901,20 +886,15 @@ def plot_gsea_from_csv(
 
         ax.plot(smooth_es, linewidth=2, color=color, label=f"{term} (NES={nes:.2f})")
 
-    # ===== 美化 =====
     ax.set_xlabel("Ranked Genes", fontsize=label_font)
     ax.set_ylabel("Enrichment Score (ES)", fontsize=label_font)
-    # ax.set_title(f"GSEA Significant Pathways (FDR < {fdr_cutoff})", fontsize=title_font)
     ax.grid(True, alpha=0.3)
 
-    # ===== 自动计算图例列数 =====
     n_terms = len(df_sig)
-    # 根据图形宽度、字体大小、通路数量自动估算列数
-    approx_char_per_col = 25  # 每列大约能放多少字符
+    approx_char_per_col = 25
     fig_width_inch = fig_size[0]
     legend_ncol = max(1, min(n_terms, int((fig_width_inch * 5) / approx_char_per_col)))
 
-    # 图例底部
     ax.legend(
         fontsize=label_font,
         loc="upper center",
@@ -923,7 +903,6 @@ def plot_gsea_from_csv(
         frameon=False
     )
 
-    # 自动调整 subplots bottom
     plt.subplots_adjust(left=0.08, right=0.98, top=0.88, bottom=max(0.2, -legend_bottom + 0.05))
     plt.savefig(out_png, dpi=300)
     plt.close()
@@ -941,23 +920,17 @@ def plot_biax_line(
     Plot alignment comparison using dual y-axis line chart.
     """
 
-    # 读取数据
     local_df = pd.read_csv(local_alignment_file, sep="\t")
     global_df = pd.read_csv(global_alignment_file, sep="\t")
 
-    # 合并数据
     df = pd.merge(local_df, global_df, on="AminoAcid", suffixes=("_Local", "_Global"))
 
-    # 排序（可选）
     df = df.sort_values("Similarity_Global", ascending=False)
 
-    # 创建画布
     fig, ax1 = plt.subplots(figsize=(10,5))
 
-    # 创建第二个y轴
     ax2 = ax1.twinx()
 
-    # Local 折线
     line1 = ax1.plot(
         df["AminoAcid"],
         df["Similarity_Local"],
@@ -966,7 +939,6 @@ def plot_biax_line(
         label="Local Alignment"
     )
 
-    # Global 折线
     line2 = ax2.plot(
         df["AminoAcid"],
         df["Similarity_Global"],
@@ -975,7 +947,6 @@ def plot_biax_line(
         label="Global Alignment"
     )
 
-    # 轴标签
     ax1.set_ylabel("Max Score", color="steelblue")
     ax1.tick_params(axis='y', colors="steelblue")
     ax1.spines['left'].set_color("steelblue")
@@ -983,17 +954,14 @@ def plot_biax_line(
     ax2.set_ylabel("Global Similarity", color="orange")
     ax2.tick_params(axis='y', colors="orange")
     ax2.spines['right'].set_color("orange")
-    ax2.spines['left'].set_color("none")  # 隐藏左侧边框
+    ax2.spines['left'].set_color("none")
 
-    # x轴旋转
     plt.xticks(rotation=45)
 
-    # 合并图例
     lines = line1 + line2
     labels = [l.get_label() for l in lines]
     ax1.legend(lines, labels, loc="upper right")
 
-    # 保存
     plt.tight_layout()
     plt.savefig(out_png, dpi=300)
     plt.close()
@@ -1036,7 +1004,6 @@ def cor_plot(
 	if font_size <= 0:
 		raise ValueError(f"font_size must be > 0, got {font_size}")
 
-	# Ensure Chinese labels/titles render correctly in this plotting entrypoint.
 	configure_chinese_font()
 
 	in_path = Path(infile)
@@ -1092,7 +1059,6 @@ def cor_plot(
 		ax.tick_params(axis="both", labelsize=max(font_size - 1, 8))
 		ax.grid(alpha=0.25, linestyle="--")
 
-		# Add a linear trend line when x has variability.
 		if len(plot_df) >= 2 and np.unique(x_vals).size >= 2:
 			slope, intercept = np.polyfit(x_vals, y_vals, 1)
 			x_line = np.linspace(np.min(x_vals), np.max(x_vals), 100)

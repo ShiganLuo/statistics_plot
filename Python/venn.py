@@ -1,7 +1,6 @@
 # coding: utf-8
 from itertools import chain
 try:
-    # since python 3.10
     from collections.abc import Iterable
 except ImportError:
     from collections import Iterable
@@ -11,7 +10,6 @@ from matplotlib import colors
 import math
 
 default_colors = [
-    # r, g, b, a
     [92, 192, 98, 0.5],
     [90, 155, 212, 0.5],
     [246, 236, 86, 0.6],
@@ -95,10 +93,9 @@ def get_labels(data, fill=["number"]):
 
     N = len(data)
 
-    sets_data = [set(data[i]) for i in range(N)]  # sets for separate groups
-    s_all = set(chain(*data))                     # union of all sets
+    sets_data = [set(data[i]) for i in range(N)]
+    s_all = set(chain(*data))
 
-    # bin(3) --> '0b11', so bin(3).split('0b')[-1] will remove "0b"
     set_collections = {}
     for n in range(1, 2**N):
         key = bin(n).split('0b')[-1].zfill(N)
@@ -154,14 +151,12 @@ def venn2(labels, names=['A', 'B'], **options):
     ax.set_ylim(bottom=0.0, top=0.7)
     ax.set_xlim(left=0.0, right=1.0)
 
-    # body
     draw_ellipse(fig, ax, 0.375, 0.3, 0.5, 0.5, 0.0, colors[0])
     draw_ellipse(fig, ax, 0.625, 0.3, 0.5, 0.5, 0.0, colors[1])
     draw_text(fig, ax, 0.74, 0.30, labels.get('01', ''), fontsize=fontsize)
     draw_text(fig, ax, 0.26, 0.30, labels.get('10', ''), fontsize=fontsize)
     draw_text(fig, ax, 0.50, 0.30, labels.get('11', ''), fontsize=fontsize)
 
-    # legend
     draw_text(fig, ax, 0.20, 0.56, names[0], colors[0], fontsize=fontsize, ha="right", va="bottom")
     draw_text(fig, ax, 0.80, 0.56, names[1], colors[1], fontsize=fontsize, ha="left", va="bottom")
     leg = ax.legend(names, loc='center left', bbox_to_anchor=(1.0, 0.5), fancybox=True)
@@ -198,7 +193,6 @@ def venn3(labels, names=['A', 'B', 'C'], **options):
     ax.set_ylim(bottom=0.0, top=1.0)
     ax.set_xlim(left=0.0, right=1.0)
 
-    # body
     draw_ellipse(fig, ax, 0.333, 0.633, 0.5, 0.5, 0.0, colors[0])
     draw_ellipse(fig, ax, 0.666, 0.633, 0.5, 0.5, 0.0, colors[1])
     draw_ellipse(fig, ax, 0.500, 0.310, 0.5, 0.5, 0.0, colors[2])
@@ -210,7 +204,6 @@ def venn3(labels, names=['A', 'B', 'C'], **options):
     draw_text(fig, ax, 0.50, 0.65, labels.get('110', ''), fontsize=fontsize)
     draw_text(fig, ax, 0.50, 0.51, labels.get('111', ''), fontsize=fontsize)
 
-    # legend
     draw_text(fig, ax, 0.15, 0.87, names[0], colors[0], fontsize=fontsize, ha="right", va="bottom")
     draw_text(fig, ax, 0.85, 0.87, names[1], colors[1], fontsize=fontsize, ha="left", va="bottom")
     draw_text(fig, ax, 0.50, 0.02, names[2], colors[2], fontsize=fontsize, va="top")
@@ -248,7 +241,6 @@ def venn4(labels, names=['A', 'B', 'C', 'D'], **options):
     ax.set_ylim(bottom=0.0, top=1.0)
     ax.set_xlim(left=0.0, right=1.0)
 
-    # body
     draw_ellipse(fig, ax, 0.350, 0.400, 0.72, 0.45, 140.0, colors[0])
     draw_ellipse(fig, ax, 0.450, 0.500, 0.72, 0.45, 140.0, colors[1])
     draw_ellipse(fig, ax, 0.544, 0.500, 0.72, 0.45, 40.0, colors[2])
@@ -269,7 +261,6 @@ def venn4(labels, names=['A', 'B', 'C', 'D'], **options):
     draw_text(fig, ax, 0.35, 0.50, labels.get('1110', ''), fontsize=fontsize)
     draw_text(fig, ax, 0.50, 0.38, labels.get('1111', ''), fontsize=fontsize)
 
-    # legend
     draw_text(fig, ax, 0.13, 0.18, names[0], colors[0], fontsize=fontsize, ha="right")
     draw_text(fig, ax, 0.18, 0.83, names[1], colors[1], fontsize=fontsize, ha="right", va="bottom")
     draw_text(fig, ax, 0.82, 0.83, names[2], colors[2], fontsize=fontsize, ha="left", va="bottom")
@@ -308,7 +299,6 @@ def venn5(labels, names=['A', 'B', 'C', 'D', 'E'], **options):
     ax.set_ylim(bottom=0.0, top=1.0)
     ax.set_xlim(left=0.0, right=1.0)
 
-    # body
     draw_ellipse(fig, ax, 0.428, 0.449, 0.87, 0.50, 155.0, colors[0])
     draw_ellipse(fig, ax, 0.469, 0.543, 0.87, 0.50, 82.0, colors[1])
     draw_ellipse(fig, ax, 0.558, 0.523, 0.87, 0.50, 10.0, colors[2])
@@ -346,7 +336,6 @@ def venn5(labels, names=['A', 'B', 'C', 'D', 'E'], **options):
     draw_text(fig, ax, 0.36, 0.66, labels.get('11110', ''), fontsize=fontsize)
     draw_text(fig, ax, 0.51, 0.47, labels.get('11111', ''), fontsize=fontsize)
 
-    # legend
     draw_text(fig, ax, 0.02, 0.72, names[0], colors[0], fontsize=fontsize, ha="right")
     draw_text(fig, ax, 0.72, 0.94, names[1], colors[1], fontsize=fontsize, va="bottom")
     draw_text(fig, ax, 0.97, 0.74, names[2], colors[2], fontsize=fontsize, ha="left")
@@ -386,8 +375,6 @@ def venn6(labels, names=['A', 'B', 'C', 'D', 'E', 'F'], **options):
     ax.set_ylim(bottom=0.230, top=0.845)
     ax.set_xlim(left=0.173, right=0.788)
 
-    # body
-    # See https://web.archive.org/web/20040819232503/http://www.hpl.hp.com/techreports/2000/HPL-2000-73.pdf
     draw_triangle(fig, ax, 0.637, 0.921, 0.649, 0.274, 0.188, 0.667, colors[0])
     draw_triangle(fig, ax, 0.981, 0.769, 0.335, 0.191, 0.393, 0.671, colors[1])
     draw_triangle(fig, ax, 0.941, 0.397, 0.292, 0.475, 0.456, 0.747, colors[2])
@@ -458,7 +445,6 @@ def venn6(labels, names=['A', 'B', 'C', 'D', 'E', 'F'], **options):
     draw_text(fig, ax, 0.622, 0.477, labels.get('111110', ''), fontsize=fontsize)
     draw_text(fig, ax, 0.501, 0.523, labels.get('111111', ''), fontsize=fontsize)
 
-    # legend
     draw_text(fig, ax, 0.674, 0.824, names[0], colors[0], fontsize=fontsize)
     draw_text(fig, ax, 0.747, 0.751, names[1], colors[1], fontsize=fontsize)
     draw_text(fig, ax, 0.739, 0.396, names[2], colors[2], fontsize=fontsize)

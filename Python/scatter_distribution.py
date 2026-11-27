@@ -34,19 +34,16 @@ def plot_panel(ax, scores, y_true, thr_lines, subtitle, rng_seed=42):
         ax.set_title(subtitle, fontsize=11)
         return 1
 
-    # Jitter: random y offset to avoid overplotting
     jitter_h = 0.2
     y_mss = rng.uniform(-jitter_h, jitter_h, size=len(mss_scores))
     y_msih = rng.uniform(-jitter_h, jitter_h, size=len(msih_scores))
 
-    # Plot points
     ax.scatter(mss_scores, y_mss, c='#3498db', alpha=0.5, s=15,
                label=f'MSS (n={len(mss_scores)})', edgecolors='none', zorder=3)
     if len(msih_scores) > 0:
         ax.scatter(msih_scores, y_msih, c='#e74c3c', alpha=0.5, s=15,
                    label=f'MSI-H (n={len(msih_scores)})', edgecolors='none', zorder=3)
 
-    # Threshold lines
     styles = ['--', ':', '-.']
     for i, (val, color, _) in enumerate(thr_lines):
         ax.axvline(val, color=color, linestyle=styles[i % 3], linewidth=2, zorder=5)
@@ -85,13 +82,11 @@ for route in routes:
     fig, axes = plt.subplots(3, 1, figsize=(16, 10))
     fig.suptitle(route, fontsize=16, fontweight='bold', y=1.01)
 
-    # Panel 1: v3 test
     plot_panel(axes[0], dfs['v3test']['score'].values, dfs['v3test']['MSI_status'].values,
                [(v3test_thr, '#2ecc71', f'thr={v3test_thr:.3f}')], 'v3 test set')
     axes[0].annotate(f'thr={v3test_thr:.3f}', xy=(v3test_thr, 0.85), xycoords=('data', 'axes fraction'),
                      fontsize=10, fontweight='bold', color='#2ecc71', ha='center', va='bottom')
 
-    # Panel 2: v3→v4
     plot_panel(axes[1], dfs['v3to4']['score'].values, dfs['v3to4']['MSI_status'].values,
                [(v3_thr, '#2ecc71', ''), (youden_thr, '#e67e22', '')], 'v3→v4')
     axes[1].annotate(f'v3 thr={v3_thr:.3f}', xy=(v3_thr, 0.85), xycoords=('data', 'axes fraction'),
@@ -99,7 +94,6 @@ for route in routes:
     axes[1].annotate(f'Youden={youden_thr:.3f}', xy=(youden_thr, 0.92), xycoords=('data', 'axes fraction'),
                      fontsize=10, fontweight='bold', color='#e67e22', ha='center', va='bottom')
 
-    # Panel 3: v4 self-eval
     plot_panel(axes[2], dfs['v4self']['score'].values, dfs['v4self']['MSI_status'].values,
                [(v4_thr, '#9b59b6', f'thr={v4_thr:.3f}')], 'v4 self-eval')
     axes[2].annotate(f'thr={v4_thr:.3f}', xy=(v4_thr, 0.85), xycoords=('data', 'axes fraction'),

@@ -104,7 +104,6 @@ def single_violin_plot(
 
     fig, ax = plt.subplots(figsize=figsize)
 
-    # ── violin ──────────────────────────────────────────────
     vp = sns.violinplot(
         data=plot_df,
         x=key,
@@ -156,7 +155,6 @@ def single_violin_plot(
                 )
 
     if threshold is not None:
-        # Determine actual threshold value and legend label
         if threshold_type == "value":
             threshold_value = float(threshold)
 
@@ -187,7 +185,6 @@ def single_violin_plot(
                 f"Unsupported threshold_type: {threshold_type}"
             )
 
-        # Draw threshold line
         ax.axhline(
             y=threshold_value,
             color="red",
@@ -197,7 +194,6 @@ def single_violin_plot(
             zorder=4,
         )
 
-        # Add legend
         ax.legend(
             [plt.Line2D([0], [0], color="red", linestyle="--", linewidth=1.5)],
             [legend_label],
@@ -344,7 +340,6 @@ def paired_violin_plot(
         y1 = row[values[0]]
         y2 = row[values[1]]
 
-        # paired line
         ax.plot(
             [x1, x2],
             [y1, y2],
@@ -354,7 +349,6 @@ def paired_violin_plot(
             zorder=1,
         )
 
-        # left point
         ax.scatter(
             x1,
             y1,
@@ -364,7 +358,6 @@ def paired_violin_plot(
             zorder=3,
         )
 
-        # right point
         ax.scatter(
             x2,
             y2,
@@ -477,13 +470,11 @@ def adjust_group_color(
 
     ratio = group_idx / (n_groups - 1)
 
-    # increase lightness
     l = min(
         max_lightness,
         l + ratio * lightness_strength,
     )
 
-    # reduce saturation
     s = max(
         0.05,
         s - ratio * saturation_strength,
@@ -527,18 +518,12 @@ def violin_plot_advanced(
     - Publication-style aesthetics
     """
 
-    # ==========================================================
-    # matplotlib settings
-    # ==========================================================
 
     plt.rcParams["pdf.fonttype"] = 42
     plt.rcParams["ps.fonttype"] = 42
 
     sns.set_style("whitegrid")
 
-    # ==========================================================
-    # validation
-    # ==========================================================
 
     if key not in df.columns:
         raise ValueError(
@@ -569,9 +554,6 @@ def violin_plot_advanced(
             "`values` length"
         )
 
-    # ==========================================================
-    # build long dataframe
-    # ==========================================================
 
     long_parts = []
 
@@ -607,9 +589,6 @@ def violin_plot_advanced(
         ignore_index=True,
     )
 
-    # ==========================================================
-    # x-axis order
-    # ==========================================================
 
     if order is None:
 
@@ -625,9 +604,6 @@ def violin_plot_advanced(
         else:
             order = observed_order
 
-    # ==========================================================
-    # group order
-    # ==========================================================
 
     if group_order is None:
 
@@ -638,9 +614,6 @@ def violin_plot_advanced(
             .tolist()
         )
 
-    # ==========================================================
-    # base colors
-    # ==========================================================
 
     base_colors = sns.color_palette(
         base_palette,
@@ -655,23 +628,14 @@ def violin_plot_advanced(
         )
     }
 
-    # ==========================================================
-    # color adjustment
-    # ==========================================================
 
     
 
-    # ==========================================================
-    # plotting
-    # ==========================================================
 
     fig, ax = plt.subplots(
         figsize=figsize
     )
 
-    # ----------------------------------------------------------
-    # violin plot
-    # ----------------------------------------------------------
 
     sns.violinplot(
         data=df_plot,
@@ -690,9 +654,6 @@ def violin_plot_advanced(
         ax=ax,
     )
 
-    # ==========================================================
-    # recolor violins
-    # ==========================================================
 
     violin_bodies = [
         c for c in ax.collections
@@ -741,9 +702,6 @@ def violin_plot_advanced(
 
             violin_idx += 1
 
-    # ==========================================================
-    # black solid strip points
-    # ==========================================================
 
     sns.stripplot(
         data=df_plot,
@@ -761,16 +719,10 @@ def violin_plot_advanced(
         ax=ax,
     )
 
-    # ==========================================================
-    # remove duplicated legends
-    # ==========================================================
 
     if ax.get_legend() is not None:
         ax.get_legend().remove()
 
-    # ==========================================================
-    # explanatory legend
-    # ==========================================================
 
     example_mutation = order[0]
 
@@ -829,9 +781,6 @@ def violin_plot_advanced(
         title_fontsize=12,
     )
 
-    # ==========================================================
-    # labels
-    # ==========================================================
 
     ax.set_xlabel(
         xlabel,
@@ -843,9 +792,6 @@ def violin_plot_advanced(
         fontsize=14,
     )
 
-    # ==========================================================
-    # ticks
-    # ==========================================================
 
     ax.tick_params(
         axis="x",
@@ -858,9 +804,6 @@ def violin_plot_advanced(
         labelsize=11,
     )
 
-    # ==========================================================
-    # style
-    # ==========================================================
 
     ax.spines["top"].set_visible(False)
 
@@ -872,15 +815,9 @@ def violin_plot_advanced(
         alpha=0.3,
     )
 
-    # ==========================================================
-    # layout
-    # ==========================================================
 
     fig.tight_layout()
 
-    # ==========================================================
-    # save
-    # ==========================================================
 
     fig.savefig(
         outfile,
@@ -931,7 +868,6 @@ def violin_test_df(
 ):
     unique_cell_types = df[key].unique().tolist()
     box_pairs = list(combinations(unique_cell_types, 2))
-    # combinations(unique_cell_types, 2) 会生成所有不重复的 (组A, 组B) 组合
 
     plt.figure(figsize=(10, 8))
     ax = sns.violinplot(
@@ -948,15 +884,13 @@ def violin_test_df(
         data=df,
         x=key,
         y=value,
-        order=unique_cell_types # 确保 order 与图中的顺序一致
+        order=unique_cell_types
     )
-    # 注意：进行多重比较时，通常需要进行多重检验校正 (Multiple Testing Correction)。
     annotator.configure(
         test='Mann-Whitney',
         text_format='star',
         loc='inside',
-        # 多重检验校正：例如使用 Benjamini/Hochberg FDR
-        comparisons_correction='fdr_bh', # <--- 关键参数！
+        comparisons_correction='fdr_bh',
         pvalue_thresholds=[
             [0.05, "*"],
             [0.01, "**"],
@@ -1018,46 +952,39 @@ def plot_comparison_with_violin(
     fig : matplotlib.figure.Figure
         The created figure object.
     """
-    # Configure Chinese font
     selected_font = configure_chinese_font()
     if verbose and selected_font:
         logger.info(f"Using Chinese font: {selected_font}")
 
-    # Extract data
     group1_name = result['group1_name']
     group2_name = result['group2_name']
     group1_data = result['group1_data']
     group2_data = result['group2_data']
     comparison = result['comparison']
 
-    # Set style
     sns.set_style("whitegrid")
     apply_font_after_style(selected_font)
     plt.rcParams['font.size'] = 12
 
-    # Create figure
     fig, ax = plt.subplots(figsize=figsize)
 
-    # Prepare data for seaborn
     df_plot = pd.DataFrame({
         'value': group1_data + group2_data,
         'group': [group1_name] * len(group1_data) + [group2_name] * len(group2_data)
     })
 
-    # Create violin plot using seaborn (better KDE control)
     sns.violinplot(
         data=df_plot,
         x='group',
         y='value',
         palette=palette,
-        bw_adjust=0.8,   # Adjust bandwidth for smoother KDE
-        inner='box',     # Show box plot inside violin
+        bw_adjust=0.8,
+        inner='box',
         alpha=0.7,
         linewidth=1.5,
         ax=ax
     )
 
-    # Add individual points with jitter
     for i, (data, pos, color) in enumerate(zip([group1_data, group2_data], [0, 1], palette)):
         jitter = np.random.uniform(-jitter_width, jitter_width, size=len(data))
         ax.scatter(
@@ -1071,7 +998,6 @@ def plot_comparison_with_violin(
             zorder=5
         )
 
-    # Set labels with explicit font properties
     from matplotlib.font_manager import FontProperties
     if selected_font:
         font_prop = FontProperties(family=selected_font, size=12)
@@ -1082,14 +1008,12 @@ def plot_comparison_with_violin(
         font_prop_bold = FontProperties(size=14, weight='bold')
         font_prop_title = FontProperties(size=16, weight='bold')
 
-    # Seaborn uses 0-based positions
     ax.set_xticklabels([f"{group1_name}\n(n={len(group1_data)})", f"{group2_name}\n(n={len(group2_data)})"],
                        fontproperties=font_prop)
     ax.set_xlabel(xlabel, fontproperties=font_prop_bold)
     ax.set_ylabel(ylabel, fontproperties=font_prop_bold)
     ax.set_title(title, fontproperties=font_prop_title, pad=20)
 
-    # Add statistics if requested
     if show_stats:
         p_value = comparison['p_value']
         significant = comparison['significant']
@@ -1112,7 +1036,6 @@ def plot_comparison_with_violin(
         bracket_y = y_max + y_range * 0.15
         star_y = bracket_y + y_range * 0.05
 
-        # Use 0-based positions for seaborn
         ax.plot([0, 0, 1, 1], [bracket_y, bracket_y + y_range * 0.02, bracket_y + y_range * 0.02, bracket_y],
                 color='black', linewidth=1.5)
 
@@ -1121,19 +1044,14 @@ def plot_comparison_with_violin(
         p_text = f"p = {p_value:.4f}" if p_value >= 0.001 else f"p < 0.001"
         ax.text(0.5, star_y - y_range * 0.08, p_text, ha='center', va='top', fontsize=11, style='italic')
 
-        # Add effect size info - use axes transform for better positioning
         effect_text = f"{comparison['effect_size_name']}: {effect_size:.2f} ({effect_interp})"
         ax.text(0.98, 0.98, effect_text, transform=ax.transAxes, fontsize=10, 
                 color='gray', ha='right', va='top', style='italic')
 
-        # Add test name - use axes transform for better positioning
         test_text = f"Test: {comparison['test_name']}"
         ax.text(0.02, 0.02, test_text, transform=ax.transAxes, fontsize=9, color='gray', style='italic')
 
-        # Remove ylim restriction to avoid truncating violin plot
-        # ax.set_ylim(y_min - y_range * 0.1, y_max + y_range * 0.35)
 
-    # Add mean annotations with explicit font properties
     from matplotlib.font_manager import FontProperties
     if selected_font:
         font_prop = FontProperties(family=selected_font)
@@ -1144,7 +1062,6 @@ def plot_comparison_with_violin(
         mean_val = np.mean(data)
         ax.text(pos, mean_val, f"  μ={mean_val:.1f}%", va='center', fontsize=10, fontweight='bold', fontproperties=font_prop)
 
-    # Clean up
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
     ax.yaxis.grid(True, linestyle='--', alpha=0.7)
@@ -1186,7 +1103,6 @@ def violin_by_method_celltype_step(df_dict: Dict, outplot: str):
         dodge=True
     )
 
-    # 计算每个方法+cell_type的小提琴中心点
     violin_positions = {}
     for method_idx, method in enumerate(methods):
         cells_in_method = combined_df[combined_df['Method']==method]['Cell_type'].unique()
@@ -1195,7 +1111,6 @@ def violin_by_method_celltype_step(df_dict: Dict, outplot: str):
         for i, ct in enumerate(cells_in_method):
             violin_positions[(method, ct)] = method_idx + offsets[i]
 
-    # 遍历每个方法做两两检验
     for method in methods:
         subset = combined_df[combined_df['Method'] == method]
         cells_in_method = subset['Cell_type'].unique().tolist()
@@ -1213,14 +1128,12 @@ def violin_by_method_celltype_step(df_dict: Dict, outplot: str):
             x2 = violin_positions[(method, c2)]
             y_base = max(data1.max(), data2.max())
             y = y_base + (i+1)*step
-            y_top = y + step*0.3  # 梯形顶部高度
+            y_top = y + step*0.3
 
-            # 画梯形：竖直-水平-竖直
             ax.plot([x1, x1], [y, y_top], color='black', lw=2)
             ax.plot([x1, x2], [y_top, y_top], color='black', lw=2)
             ax.plot([x2, x2], [y_top, y], color='black', lw=2)
 
-            # 显示星号
             ax.text((x1+x2)/2, y_top + step*0.05,
                     "****" if p<0.0001 else
                     "***" if p<0.001 else
@@ -1241,13 +1154,7 @@ def combine_run():
         "nmf": "/home/luosg/Data/genomeStability/output/result/latent/nmf_factors.csv",
         "factor": "/home/luosg/Data/genomeStability/output/result/latent/pca_factors.csv"
     }
-    # Latent = {
-    #     "pca": "/home/luosg/Data/genomeStability/output/result1/latent/pca_factors.csv",
-    #     "nmf": "/home/luosg/Data/genomeStability/output/result1/latent/nmf_factors.csv",
-    #     "factor": "/home/luosg/Data/genomeStability/output/result1/latent/fa_factors.csv" 
-    # }
     outdir="/home/luosg/Data/genomeStability/output/result/latent"
-    # outdir = "/home/luosg/Data/genomeStability/output/result1/latent"
     df_dict = {}
     for method, infile in Latent.items():
         df = pd.read_csv(infile, index_col=0)
@@ -1263,5 +1170,4 @@ def combine_run():
     outplot = f"{outdir}/all_methods_violin.png"
     violin_by_method_celltype_step(df_dict, outplot)
 if __name__ == "__main__":
-    # single_run()
     combine_run()

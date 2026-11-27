@@ -98,18 +98,15 @@ def plot_score_distribution(
     fig, axes = plt.subplots(3, 1, figsize=(16, 10))
     fig.suptitle(route_name, fontsize=16, fontweight="bold", y=1.01)
 
-    # Panel 1: v3 test
     _plot_strip(axes[0], dfs["v3test"]["score"].values, dfs["v3test"]["MSI_status"].values,
                 [(v3test_thr, "#2ecc71")], "v3 test set")
     _annotate_thr(axes[0], v3test_thr, f"thr={v3test_thr:.3f}", "#2ecc71")
 
-    # Panel 2: v3→v4
     _plot_strip(axes[1], dfs["v3to4"]["score"].values, dfs["v3to4"]["MSI_status"].values,
                 [(v3_thr, "#2ecc71"), (youden_thr, "#e67e22")], "v3→v4")
     _annotate_thr(axes[1], v3_thr, f"v3 thr={v3_thr:.3f}", "#2ecc71", y_pos=0.85)
     _annotate_thr(axes[1], youden_thr, f"Youden={youden_thr:.3f}", "#e67e22", y_pos=0.92)
 
-    # Panel 3: v4 self-eval
     _plot_strip(axes[2], dfs["v4self"]["score"].values, dfs["v4self"]["MSI_status"].values,
                 [(v4_thr, "#9b59b6")], "v4 self-eval")
     _annotate_thr(axes[2], v4_thr, f"thr={v4_thr:.3f}", "#9b59b6")
@@ -189,19 +186,16 @@ def plot_individual_roc(
     fig, ax = plt.subplots(figsize=(7, 7))
     ax.plot([0, 1], [0, 1], "k--", lw=1, alpha=0.3)
 
-    # v3 test: blue solid
     if "v3to4" in results and "error" not in results["v3to4"]:
         m = results["v3to4"]["v3test"]
         ax.plot(m["fpr"], m["tpr"], color="#1f77b4", lw=2,
                 label=f"v3 test (AUC={m['auc']:.3f})")
 
-    # v3→v4 (Youden): green solid
     if "v3to4" in results and "error" not in results["v3to4"]:
         m = results["v3to4"]["v3to4_youden"]
         ax.plot(m["fpr"], m["tpr"], color="#2ca02c", lw=2,
                 label=f"v3→v4 (AUC={m['auc']:.3f})")
 
-    # v4 self-eval: purple dashed
     if "v4self" in results and "error" not in results["v4self"]:
         m = results["v4self"]["v4test"]
         ax.plot(m["fpr"], m["tpr"], color="#9467bd", lw=2, linestyle="--",
@@ -226,14 +220,12 @@ def plot_individual_roc(
 
 def sweepfinder_plot(file_path,ax,xticks):
     tmp = [0]
-    pos = [0]*22 #防止tmp被更新
+    pos = [0]*22
     chr_df = [0]*21
     for i in range(1,22):
         infile = file_path + str(i) + "_SF_5K.out"
-        # infile = f"/home/lsg/GWAS/Betta_splendens/sweepfinder/output/Crowntail/Crowntail_chr{i}_SF_5K.out"/
-        # print(infile)
         df = pd.read_table(infile)
-        tmp.append(df["location"].max()) #每组染色体序列最大值
+        tmp.append(df["location"].max())
         pos[i] = sum(tmp)
     print(tmp)
     for i in range(1,22):
@@ -241,7 +233,7 @@ def sweepfinder_plot(file_path,ax,xticks):
         df = pd.read_table(infile)
         df = df[df['LR'] > 0]
         df['location'] = df['location'] + pos[i-1]
-        df = df.sort_values("location")#避免存在染色体位置不是按顺序排列的情况，以防杂线出现
+        df = df.sort_values("location")
         xticks[i-1] = df["location"].median()
         ax.scatter(df['location'], df['LR'])
 

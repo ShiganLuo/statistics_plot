@@ -7,7 +7,6 @@ fid = read.csv("Pop410_cluster_final.txt",sep = "\t",header = TRUE)
 het_fid = merge(het, fid, by.x = "FID", by.y = "IID", all = FALSE)
 roh_fid = merge(roh,fid,by.x = "FID",by.y = "IID",all = FALSE)
 head(het_fid)
-####plot Froh result as a vioplot####
 library(ggplot2)
 library(reshape2)
 require(cowplot)
@@ -17,7 +16,6 @@ fig_order = c("Smaragdina_guitar","Mahachaiensis","Siamorientalis","Smaragdina",
 )
 het_fid$variety = factor(het_fid$variety,levels = fig_order)
 roh_fid$variety = factor(roh_fid$variety,levels = fig_order)
-###Veiltail,Crowntail,Fighter,Halfmoon,HMPK#######
 fill1=c("#F0E68C", "#E6E6FA", "#FF4500", "#DB7093", "#00CED1", 
                   "#FF7F50", "#D2691E", "#8A2BE2", "#A52A2A", "#A9A9A9", 
                   "#00FF00", "#ADD8E6", "#FFFF00", "#90EE90", "#FFA500", 
@@ -46,5 +44,4 @@ ggdraw() +
 	draw_plot(p1,0,0.5,1,0.5) + 
 	draw_plot(p2,0,0,1,0.5) 
 dev.off()
-##############################
 

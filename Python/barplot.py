@@ -110,7 +110,6 @@ def plot_group_type_comparison(
         else:
             return "ns"
 
-    # ---------- significance: pairwise chi2 ----------
     all_pairs: Dict[str, List[tuple]] = {}
     if do_test:
         for sv in pivot.index:
@@ -123,7 +122,6 @@ def plot_group_type_comparison(
                         [pivot.loc[sv, g1], pivot[g1].sum() - pivot.loc[sv, g1]],
                         [pivot.loc[sv, g2], pivot[g2].sum() - pivot.loc[sv, g2]],
                     ])
-                    # Skip degenerate tables
                     if table.min() < 0 or table.sum() == 0 or (table.sum(axis=0) == 0).any() or (table.sum(axis=1) == 0).any():
                         continue
                     try:
@@ -136,18 +134,15 @@ def plot_group_type_comparison(
                     pairs.append((idx1, idx2, p_to_star(p)))
             all_pairs[sv] = pairs
 
-    # ---------- colors ----------
     if colors is None:
         cmap = plt.cm.tab10
         colors = {g: cmap(i / max(n_groups - 1, 1)) for i, g in enumerate(group_order)}
 
-    # ---------- axis setup ----------
     x = np.arange(len(pivot.index))
     total_width = 0.8
     bar_width = total_width / n_groups
     offsets = [bar_width * (i - (n_groups - 1) / 2) for i in range(n_groups)]
 
-    # Auto-detect whether broken axis is needed
     global_max = pivot.values.max()
     sig_sv_list = [sv for sv, pairs in all_pairs.items()
                    if any(s != "ns" for _, _, s in pairs)]
@@ -156,7 +151,6 @@ def plot_group_type_comparison(
     else:
         sig_max = np.median(pivot.values)
 
-    # If the max bar is not significantly taller than the rest, skip broken axis
     need_broken = use_broken_axis and (global_max > sig_max * 2.0)
 
     if need_broken:
@@ -180,7 +174,6 @@ def plot_group_type_comparison(
         ax_bottom.set_ylim(0, low_max)
         ax_top.set_ylim(high_min, high_max)
 
-        # broken marks
         d = 0.008
         ax_top.plot((-d, +d), (-d, +d), transform=ax_top.transAxes,
                      color="black", clip_on=False)
@@ -195,7 +188,6 @@ def plot_group_type_comparison(
         axes = (ax,)
         ax_top = ax_bottom = ax
 
-    # ---------- significance brackets (宝盖头 style) ----------
     if do_test:
         LEG_PT = 8
         TEXT_PT = 3
@@ -232,7 +224,6 @@ def plot_group_type_comparison(
                 fs = 12 if is_sig else 9
                 fw = "bold" if is_sig else "normal"
 
-                # 宝盖头 bracket as single polyline to avoid line-cap overlap
                 tick_x = bar_width * 0.25
                 _, y_tick = inv.transform((0, y_hat_disp - tick_depth))
 
@@ -248,7 +239,6 @@ def plot_group_type_comparison(
 
                 bracket_offset += tick_depth + TEXT_PT + bracket_gap
 
-    # ---------- formatting ----------
     ax_bottom.set_xticks(x)
     ax_bottom.set_xticklabels(pivot.index)
     ax_bottom.set_ylabel(ylabel)
@@ -282,7 +272,6 @@ def TEfamily(
     
     new_df = pd.merge(df_TE, df_annotation, on="subfamily", how="left")
     
-    # 筛选显著
     significant_df = new_df[
         (abs(new_df["logFC"]) > 0.58) & 
         (-np.log10(new_df["PValue"]) > 1.3)
@@ -291,7 +280,6 @@ def TEfamily(
     if significant_df.empty:
         raise ValueError("The filtered DataFrame of significant TEs is empty.")
     
-    # 直接分组计数：同时保留方向信息
     significant_df["regulation"] = np.where(significant_df["logFC"] > 0, "Up", "Down")
     result = (
         significant_df.groupby(["family", "regulation"])
@@ -299,32 +287,26 @@ def TEfamily(
         .reset_index(name="count")
     )
     
-    # 保存 TSV
     result_pivot = result.pivot(index="family", columns="regulation", values="count").fillna(0).astype(int)
     result_pivot.to_csv(f"{out}_TEfamily.tsv", sep="\t", header=True)
 
-    # --- 绘图 ---
-    sns.set_style("white")  # 去掉网格线
+    sns.set_style("white")
     fig, ax = plt.subplots(figsize=(12, 6))
 
-    # 分开取调色板：深色给Up，浅色给Down
     up_families = result[result["regulation"] == "Up"]["family"].unique()
     down_families = result[result["regulation"] == "Down"]["family"].unique()
     up_colors = sns.color_palette("dark", len(up_families))
     down_colors = sns.color_palette("pastel", len(down_families))
 
-    # 上调在左侧
     for i, (fam, cnt) in enumerate(result[result["regulation"] == "Up"][["family", "count"]].values):
         ax.bar(i, cnt, color=up_colors[i])
         ax.text(i, cnt + 0.1, str(cnt), ha="center", va="bottom", fontsize=9)
 
-    # 下调在右侧
-    offset = len(up_families) + 2  # 空2列作为分隔
+    offset = len(up_families) + 2
     for i, (fam, cnt) in enumerate(result[result["regulation"] == "Down"][["family", "count"]].values):
         ax.bar(offset + i, cnt, color=down_colors[i])
         ax.text(offset + i, cnt + 0.1, str(cnt), ha="center", va="bottom", fontsize=9)
 
-    # 设置 x 轴刻度
     xticks = list(range(len(up_families))) + list(range(offset, offset + len(down_families)))
     xlabels = list(up_families) + list(down_families)
     ax.set_xticks(xticks)
@@ -333,10 +315,8 @@ def TEfamily(
     ax.set_ylabel("Count", fontsize=12)
     ax.set_title("Top TE Families: Upregulated vs Downregulated", fontsize=16)
 
-    # 重新计算 Y 轴上限，横线位置稍高于最大值
 
     y_max = max(result["count"])
-    # 在上方标注 Up 和 Down
     ax.hlines(y=y_max*1.1, xmin=0, xmax=len(up_families)-1, color="black", linewidth=1.5)
     ax.text((len(up_families)-1)/2, y_max*1.13, "Upregulated", ha="center", va="bottom", fontsize=12)
 
@@ -353,7 +333,7 @@ def GSEA_BarPlot_Enhanced(
     gsea_result: pd.DataFrame,
     outplot: str,
     pval_cutoff: float = 0.05,
-    sort_by: str = "ES",    # "ES" or "pval"
+    sort_by: str = "ES",
     top_flag: bool = False,
     top_number: int = 5,
     label_wrap: int = 40,
@@ -367,37 +347,24 @@ def GSEA_BarPlot_Enhanced(
     - ggplot 风格
     """
 
-    # ------------------------
-    # 1. 过滤和预处理
-    # ------------------------
     df = gsea_result[gsea_result["pval"] < pval_cutoff].copy()
     df = df.rename(columns={"score": "ES"}).sort_values("ES")
     if top_flag:
         df = pd.concat([df.head(top_number), df.tail(top_number)])
     df["logP"] = -np.log10(df["pval"].replace(0, 1e-7))
 
-    # 名称换行
     df["pathway_wrapped"] = df["source"].apply(
         lambda s: "\n".join(textwrap.wrap(s, label_wrap))
     )
 
 
-    # ------------------------
-    # 4. 图尺寸
-    # ------------------------
     height = max(6, len(df) * 0.45)
     fig, ax = plt.subplots(figsize=(12, height))
 
-    # ------------------------
-    # 5. 颜色映射
-    # ------------------------
     cmap = sns.color_palette(cmap_name, as_cmap=True)
     norm = plt.Normalize(df["logP"].min(), df["logP"].max())
     df["color"] = df["logP"].apply(lambda x: cmap(norm(x)))
 
-    # ------------------------
-    # 6. 中心对称 barplot
-    # ------------------------
     ax.barh(
         y=df["pathway_wrapped"],
         width=df["ES"],
@@ -406,14 +373,8 @@ def GSEA_BarPlot_Enhanced(
         linewidth=0.5
     )
 
-    # ------------------------
-    # 7. 中心线（x=0）
-    # ------------------------
     ax.axvline(0, color="black", linewidth=1.2)
 
-    # ------------------------
-    # 8. 坐标轴与标签
-    # ------------------------
     ax.set_xlabel("Enrichment Score (ES)")
     ax.set_ylabel("Pathway")
 
@@ -424,18 +385,12 @@ def GSEA_BarPlot_Enhanced(
         pad=15
     )
 
-    # ------------------------
-    # 9. Colorbar (p-value 显著性)
-    # ------------------------
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
     sm.set_array([])
 
     cbar = plt.colorbar(sm, ax=ax)
     cbar.set_label("-log10(P-value)")
 
-    # ------------------------
-    # 10. 美化
-    # ------------------------
     ax.grid(True, axis="x", linestyle="--", alpha=0.4)
     ax.grid(False, axis="y")
 
@@ -443,9 +398,6 @@ def GSEA_BarPlot_Enhanced(
     plt.savefig(outplot, dpi=300, bbox_inches="tight")
     plt.close()
 
-# -----------------------------
-# 函数3：堆叠柱状图（支持 x 轴彩色标签 + 样本分组图例）
-# -----------------------------
 def plot_stacking_bar(
     df_counts: pd.DataFrame,
     xlabels: List[str] = None,
@@ -486,16 +438,12 @@ def plot_stacking_bar(
         colormap (str, optional): 柱状图使用的颜色映射。
     """
     
-    # 1. 比例转化：处理单列或多列情况
-    # 确保 sum 不为 0 以免除以 0
     df_prop = df_counts.div(df_counts.sum(axis=0).replace(0, 1), axis=1)
 
     fig, ax = plt.subplots(figsize=figsize)
 
-    # ======== 右侧预留空间给图例 ========
     fig.subplots_adjust(right=1 - legend_width)
 
-    # 2. 绘制堆叠柱状图 (转置后行为样本，列为类型)
     df_prop.T.plot(
         kind="bar",
         stacked=True,
@@ -507,22 +455,15 @@ def plot_stacking_bar(
 
     n_samples = df_counts.shape[1]
 
-    # -------------------------------
-    # X 轴标签设置
-    # -------------------------------
     if xlabels is None:
         xlabels = df_counts.columns.tolist()
 
     if len(xlabels) != n_samples:
         raise ValueError("xlabels 长度必须与样本数量 (columns) 一致")
 
-    # 设置刻度标签（针对单组样本，ax.set_xticklabels 前需确保有 ticks）
     ax.set_xticks(range(n_samples))
     ax.set_xticklabels(xlabels, rotation=rotation, ha='right')
 
-    # -------------------------------
-    # 根据分组上色 (X轴标签颜色)
-    # -------------------------------
     xlabel_colors = ["black"] * n_samples
     if groups is not None:
         if len(groups) != n_samples:
@@ -538,9 +479,6 @@ def plot_stacking_bar(
     for label, c in zip(ax.get_xticklabels(), xlabel_colors):
         label.set_color(c)
 
-    # -------------------------------
-    # 第一个图例：类型
-    # -------------------------------
     legend_types = df_prop.index.tolist()
     logger.info(legend_types)
     cmap_types = plt.get_cmap(colormap)
@@ -560,11 +498,7 @@ def plot_stacking_bar(
     )
     ax.add_artist(legend1)
 
-    # -------------------------------
-    # 第二个图例：样本分组
-    # -------------------------------
     if groups is not None:
-        # 保持分组出现的原始顺序
         unique_groups = list(dict.fromkeys(groups))
         group_patches = [
             mpatches.Patch(color=group_colors[g], label=g)
@@ -580,21 +514,17 @@ def plot_stacking_bar(
             frameon=False
         )
 
-    # -------------------------------
-    # 轴细节优化
-    # -------------------------------
     ax.set_xlabel(xlabel, fontsize=legend_title_fontsize)
     ax.set_ylabel(ylabel, fontsize=legend_title_fontsize)
     ax.set_title(title, fontsize=legend_title_fontsize + 2)
     
-    # 移除上方和右侧边框
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
 
     if save_path:
         save_path = Path(save_path)
         save_path.parent.mkdir(parents=True, exist_ok=True)
-        plt.savefig(save_path, dpi=300) # bbox_inches='tight' is not allowed
+        plt.savefig(save_path, dpi=300)
         plt.close(fig)
     else:
         plt.show()
@@ -617,7 +547,6 @@ def plot_stacking_bar_count(
     legend_title_fontsize: int = 16,
     rotation: int = 45,
     colormap: str = "tab20",
-    # ========= 新增参数 =========
     show_block_counts: bool = False,
     show_total_counts: bool = False,
     block_count_fmt: str = "{count}",
@@ -630,21 +559,14 @@ def plot_stacking_bar_count(
     - 双图例（突变类型 / 样本分组）
     """
 
-    # -------------------------------
-    # 1. 比例转化
-    # -------------------------------
     logger.info(f"\n{df_counts.head()}")
     df_prop = df_counts.div(df_counts.sum(axis=0).replace(0, 1), axis=1)
     logger.info(f"\n{df_prop.head()}")
 
     fig, ax = plt.subplots(figsize=figsize)
 
-    # 右侧预留空间给图例
     fig.subplots_adjust(right=1 - legend_width)
 
-    # -------------------------------
-    # 2. 绘制堆叠柱状图
-    # -------------------------------
     df_prop.T.plot(
         kind="bar",
         stacked=True,
@@ -656,9 +578,6 @@ def plot_stacking_bar_count(
 
     n_samples = df_counts.shape[1]
 
-    # -------------------------------
-    # 3. X 轴刻度标签
-    # -------------------------------
     if xlabels is None:
         xlabels = df_counts.columns.tolist()
 
@@ -668,9 +587,6 @@ def plot_stacking_bar_count(
     ax.set_xticks(range(n_samples))
     ax.set_xticklabels(xlabels, rotation=rotation, ha="right")
 
-    # -------------------------------
-    # 4. 根据分组给 X 轴标签上色
-    # -------------------------------
     xlabel_colors = ["black"] * n_samples
 
     if groups is not None:
@@ -687,20 +603,14 @@ def plot_stacking_bar_count(
     for label, c in zip(ax.get_xticklabels(), xlabel_colors):
         label.set_color(c)
 
-    # -------------------------------
-    # 5. 色块计数 / 柱子总数标注
-    # -------------------------------
     if show_block_counts or show_total_counts:
-        df_counts_T = df_counts.T   # 行：样本，列：类型
+        df_counts_T = df_counts.T
         df_prop_T = df_prop.T
 
         n_types = df_counts.shape[0]
 
-        # -------------------------------
-        # 色块内部绝对计数（修正版）
-        # -------------------------------
         if show_block_counts:
-            df_counts_T = df_counts.T   # 行：sample，列：type
+            df_counts_T = df_counts.T
             df_prop_T = df_prop.T
 
             n_samples = df_counts_T.shape[0]
@@ -731,7 +641,6 @@ def plot_stacking_bar_count(
                         fontsize=10,
                     )
 
-        # ---- 每根柱子的总计数 ----
         if show_total_counts:
             totals = df_counts.sum(axis=0).values
             for i, total in enumerate(totals):
@@ -746,9 +655,6 @@ def plot_stacking_bar_count(
                     transform=ax.get_xaxis_transform(),
                 )
 
-    # -------------------------------
-    # 6. 图例 1：突变类型
-    # -------------------------------
     legend_types = df_prop.index.tolist()
     cmap_types = plt.get_cmap(colormap)
 
@@ -771,9 +677,6 @@ def plot_stacking_bar_count(
     )
     ax.add_artist(legend1)
 
-    # -------------------------------
-    # 7. 图例 2：样本分组
-    # -------------------------------
     if groups is not None:
         unique_groups = list(dict.fromkeys(groups))
         group_patches = [
@@ -791,9 +694,6 @@ def plot_stacking_bar_count(
             frameon=False
         )
 
-    # -------------------------------
-    # 8. 轴与样式优化
-    # -------------------------------
     ax.set_xlabel(xlabel, fontsize=legend_title_fontsize)
     ax.set_ylabel(ylabel, fontsize=legend_title_fontsize)
     ax.set_title(title, fontsize=legend_title_fontsize + 2)
@@ -801,9 +701,6 @@ def plot_stacking_bar_count(
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
-    # -------------------------------
-    # 9. 保存或显示
-    # -------------------------------
     if save_path:
         save_path = Path(save_path)
         save_path.parent.mkdir(parents=True, exist_ok=True)
@@ -822,25 +719,19 @@ def plot_biax_bar(
     Plot alignment comparison using dual y-axis (Local vs Global).
     """
 
-    # 读取数据
     local_df = pd.read_csv(local_alignment_file, sep="\t")
     global_df = pd.read_csv(global_alignment_file, sep="\t")
 
-    # 合并数据
     df = pd.merge(local_df, global_df, on="AminoAcid", suffixes=("_Local", "_Global"))
 
-    # 按 global similarity 排序
     df = df.sort_values("Similarity_Global", ascending=False)
 
-    # x轴位置
     x = np.arange(len(df["AminoAcid"]))
     width = 0.35
 
-    # 创建双y轴
     fig, ax1 = plt.subplots(figsize=(10,5))
     ax2 = ax1.twinx()
 
-    # 绘制柱状图
     bars1 = ax1.bar(
         x - width/2,
         df["Similarity_Local"],
@@ -859,24 +750,18 @@ def plot_biax_bar(
         alpha=0.8
     )
 
-    # 轴标签
     ax1.set_xlabel("Amino Acid")
     ax1.set_ylabel("Local Similarity")
     ax2.set_ylabel("Global Similarity")
 
-    # x轴标签
     ax1.set_xticks(x)
     ax1.set_xticklabels(df["AminoAcid"], rotation=45)
 
-    # 保存图
     plt.tight_layout()
     plt.savefig(out_png, dpi=300)
     plt.close()
     
 if __name__ == '__main__':
-    # DEG_file = "/disk5/luosg/scRNAseq/output/result/DEG/Intestine/table/combined_groupCKO_chang_10XSC3_B_cell-combined_groupWT_chang_10XSC3_B_cell_DEG.tsv"
-    # rmsk_file = "/ChIP_seq_2/Data/index/Mus_musculus/UCSC/mm39/rmsk_mm39.txt.gz"
-    # TEfamily(DEG_file,rmsk_file,"a")
 
     gsea_result = pd.read_csv("/disk5/luosg/scRNAseq/output/combine/Intestine/GSEA/table/combined_groupE2_chang_10XSC3_Intestinal_stem_cell-combined_groupCKO_chang_10XSC3_Intestinal_stem_cell_DEG_gene_gsea.tsv",sep="\t")
     GSEA_BarPlot_Enhanced(

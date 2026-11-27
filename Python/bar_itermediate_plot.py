@@ -99,25 +99,21 @@ def plot_stacked_coverage(gene_means, c1_mean_sum, c2_mean_sum, output_path):
     x = np.array([0, 1])
     bar_w = 0.5
 
-    # Class I stack
     bottom1 = 0
     for i, (g, v) in enumerate(zip(c1_genes, c1_vals)):
         ax.bar(x[0], v, bar_w, bottom=bottom1, color=cmap1[i],
                edgecolor="white", linewidth=0.5, label=g)
         bottom1 += v
 
-    # Class II stack
     bottom2 = 0
     for i, (g, v) in enumerate(zip(c2_genes, c2_vals)):
         ax.bar(x[1], v, bar_w, bottom=bottom2, color=cmap2[i],
                edgecolor="white", linewidth=0.5, label=g)
         bottom2 += v
 
-    # Total labels
     ax.text(x[0], bottom1, f"total={c1_mean_sum:,.0f}", ha="center", va="bottom", fontsize=10)
     ax.text(x[1], bottom2, f"total={c2_mean_sum:,.0f}", ha="center", va="bottom", fontsize=10)
 
-    # Axes
     ax.set_xticks(x)
     ax.set_xticklabels(["Class I", "Class II"], fontsize=13, fontweight="bold")
     ax.set_ylabel("Mean total reads per allele", fontsize=12)
@@ -126,7 +122,6 @@ def plot_stacked_coverage(gene_means, c1_mean_sum, c2_mean_sum, output_path):
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
-    # Legend
     all_handles = ax.get_legend_handles_labels()[0]
     all_labels = [f"I: {g}" for g in c1_genes] + [f"II: {g}" for g in c2_genes]
     ncol = auto_ncol(len(all_labels), fig_height)
@@ -159,7 +154,6 @@ def plot_per_gene_mean(gene_means, output_path):
     x = np.arange(len(all_genes))
     ax.bar(x, all_vals, color=colors, edgecolor="white", linewidth=0.5)
 
-    # Axes
     ax.set_xticks(x)
     ax.set_xticklabels(all_genes, fontsize=9, rotation=45, ha="right")
     ax.set_ylabel("Mean reads per allele", fontsize=12)
@@ -167,7 +161,6 @@ def plot_per_gene_mean(gene_means, output_path):
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
-    # Class divider and labels
     y_max = max(all_vals)
     ax.axvline(x=len(c1_genes) - 0.5, color="gray", linestyle="--", linewidth=0.8)
     ax.text(len(c1_genes) / 2 - 0.5, -y_max * 0.18, "Class I",
@@ -222,7 +215,6 @@ def plot_mean_per_gene(gene_means, output_path):
            color=[plt.cm.Blues(0.6), plt.cm.Oranges(0.6)],
            edgecolor="black", linewidth=0.8, capsize=6, error_kw={"linewidth": 1.2})
 
-    # Significance bracket
     y_max = max(c1_mean + c1_sem, c2_mean + c2_sem)
     h = y_max * 0.06
     bracket_y = y_max + h * 1.5
@@ -231,7 +223,6 @@ def plot_mean_per_gene(gene_means, output_path):
     ax.text(0.5, bracket_y + h, f"Mann-Whitney U test\n{sig_label} p={p_val:.2e}",
             ha="center", va="bottom", fontsize=10, fontweight="bold")
 
-    # Axes
     ax.set_xticks(x)
     ax.set_xticklabels(["Class I", "Class II"], fontsize=12, fontweight="bold")
     ax.set_ylabel("Mean reads per allele (per gene)", fontsize=12)
